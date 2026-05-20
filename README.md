@@ -1,4 +1,4 @@
-我按上面那段 **Titanic 的 RandomForest baseline 代码**来讲。它的核心思路是：
+ **Titanic 的 RandomForest baseline 代码**的核心思路是：
 
 ```text
 用 train.csv 中已知的乘客信息和是否生还结果，训练一个模型；
@@ -152,7 +152,7 @@ Survived
 
 `test.csv` 里没有答案，需要我们预测。
 
-你可以先看一下数据：
+可以先看一下数据：
 
 ```python
 print(train.head())
@@ -308,7 +308,7 @@ one-hot encoding，独热编码
 X, X_test = X.align(X_test, join="left", axis=1, fill_value=0)
 ```
 
-这句新手容易不懂，但很重要。
+这句很重要。
 
 因为训练集和测试集做完 `get_dummies()` 后，可能列不完全一样。
 
@@ -513,175 +513,3 @@ pred = model.predict(X_test)
 这两句最核心。
 
 ---
-
-# 五、你自己写的时候应该怎么想
-
-不要一上来就背代码。你应该按照这个顺序想：
-
-## 第一步：我要预测什么？
-
-Titanic 要预测：
-
-```text
-Survived
-```
-
-所以：
-
-```python
-y = train["Survived"]
-```
-
----
-
-## 第二步：我用什么信息预测？
-
-比如：
-
-```python
-features = ["Pclass", "Sex", "Age", "SibSp", "Parch", "Fare", "Embarked"]
-```
-
-这些就是输入。
-
-所以：
-
-```python
-X = train[features]
-X_test = test[features]
-```
-
----
-
-## 第三步：数据能不能直接喂给模型？
-
-不能，因为有两个问题：
-
-```text
-1. 有文字，比如 Sex、Embarked
-2. 有缺失值，比如 Age、Fare
-```
-
-所以要：
-
-```python
-pd.get_dummies()
-fillna()
-```
-
----
-
-## 第四步：选一个模型
-
-新手可以先选随机森林：
-
-```python
-model = RandomForestClassifier()
-```
-
----
-
-## 第五步：训练和预测
-
-```python
-model.fit(X, y)
-pred = model.predict(X_test)
-```
-
----
-
-## 第六步：生成提交文件
-
-```python
-submission.to_csv("submission.csv", index=False)
-```
-
----
-
-# 六、这段代码有什么不足？
-
-这段代码能跑通，但还不是很严谨。
-
-最大的问题是：
-
-```text
-它直接用全部 train 数据训练，没有单独划分验证集。
-```
-
-也就是说，你不知道模型在本地大概表现如何，只能提交到 Kaggle 看分数。
-
-更好的写法应该加入验证集：
-
-```python
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
-```
-
-然后：
-
-```python
-X_train, X_valid, y_train, y_valid = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
-
-model.fit(X_train, y_train)
-
-valid_pred = model.predict(X_valid)
-
-print(accuracy_score(y_valid, valid_pred))
-```
-
-这样你提交之前就能看到一个本地准确率。
-
----
-
-# 七、新手应该先掌握的版本
-
-你现在先把这个最小流程记住：
-
-```python
-import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-
-train = pd.read_csv("train.csv")
-test = pd.read_csv("test.csv")
-
-features = ["Pclass", "Sex", "Age", "SibSp", "Parch", "Fare", "Embarked"]
-
-X = train[features]
-y = train["Survived"]
-X_test = test[features]
-
-X = pd.get_dummies(X)
-X_test = pd.get_dummies(X_test)
-
-X, X_test = X.align(X_test, join="left", axis=1, fill_value=0)
-
-X = X.fillna(X.median())
-X_test = X_test.fillna(X_test.median())
-
-model = RandomForestClassifier(n_estimators=100, random_state=42)
-model.fit(X, y)
-
-pred = model.predict(X_test)
-
-submission = pd.DataFrame({
-    "PassengerId": test["PassengerId"],
-    "Survived": pred
-})
-
-submission.to_csv("submission.csv", index=False)
-```
-
-你先做到能解释这几句：
-
-```python
-X = train[features]
-y = train["Survived"]
-X = pd.get_dummies(X)
-X = X.fillna(X.median())
-model.fit(X, y)
-pred = model.predict(X_test)
-```
-
-只要这几句懂了，Kaggle 入门就已经过了一大半。
